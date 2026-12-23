@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>infa.games — Учись, играя</title>
+<title>Qubaro — Образовательные игры</title>
 <style>
 :root{--bg:#0d0b16;--panel:#171426;--panel2:#211c35;--text:#f5f2ff;--muted:#aaa3bd;--line:#302943;--accent:#9b70ff;--accent2:#7547df;--good:#7bd9ae;--shadow:0 18px 50px #0005}
 [data-theme=light]{--bg:#f6f4fb;--panel:#fff;--panel2:#f0ebfb;--text:#211b31;--muted:#746c83;--line:#e4deef;--accent:#7547df;--accent2:#6236c8;--shadow:0 14px 35px #33205a12}
@@ -101,7 +101,7 @@ h1{font-size:clamp(34px,5vw,54px);line-height:1.08;letter-spacing:-1.8px;margin:
 @media(max-width:700px){.quest-live{padding:0}.quest-stage{height:100vh;min-height:650px;border-radius:0}.quest-question{top:48%;max-height:calc(100% - 230px);padding:16px}.quest-question .answer-grid{grid-template-columns:1fr}.quest-castle{right:2%;transform:scale(.72);transform-origin:bottom right}.quest-mario{left:3%;transform:scale(.78);transform-origin:bottom left}.quest-dragon{right:18%;transform:scale(.75);transform-origin:bottom right}.quest-princess{right:5%;transform:scale(.8);transform-origin:bottom right}.quest-hud{top:12px;left:12px}.quest-timer{top:14px;right:12px;padding:10px}.quest-intro{margin:20px 14px;padding:24px}}
 </style></head>
 <body data-theme="dark">
-<header><div class="wrap head"><div class="brand">infa<span>.</span>games</div><nav><button id="navHome" class="active">Главная</button><button id="navGames">Игры</button></nav><button class="theme" id="themeBtn" aria-label="Переключить тему">☼ / ☾</button></div></header>
+<header><div class="wrap head"><div class="brand">qu<span>ba</span>ro</div><nav><button id="navHome" class="active">Главная</button><button id="navGames">Игры</button></nav><button class="theme" id="themeBtn" aria-label="Переключить тему">☼ / ☾</button></div></header>
 <main class="wrap">
 <section id="homePage">
 <div class="hero"><div><div class="eyebrow">Образовательные игры</div><h1>Учись. Играй.<br><span style="color:var(--accent)">Открывай новое.</span></h1><p class="sub">Интерактивные игры для уроков и занятий. Выбирай предмет, класс и отправляйся играть всем классом.</p><button class="btn" id="toCatalog">Перейти к играм →</button></div><div class="hero-art"><div class="orb">✦</div></div></div>
@@ -156,7 +156,7 @@ h1{font-size:clamp(34px,5vw,54px);line-height:1.08;letter-spacing:-1.8px;margin:
 </div>
 </section>
 <div class="quest-answer-overlay" id="answerOverlay" aria-live="assertive"></div>
-</main><footer><div class="wrap">infa.games · Образовательные игры для занятий</div></footer>
+</main><footer><div class="wrap">Qubaro · Образовательные игры для занятий</div></footer>
 <script>
 
 const questionBank=[];
@@ -170,11 +170,11 @@ const questionRows=[["Чему равно 2⁶?","64",["32","16","128","36","12"
 questionRows.forEach(r=>addQuestion(r[0],r[1],r[2]));(r=>addQuestion(r[0],r[1],r[2]));(r=>addQuestion(r[0],r[1],r[2]));
 
 const games=[
-{id:1,title:"Математический вызов",subject:"Математика",grades:[6,7,8,9],desc:"Решай задачи и набирай очки вместе с командой.",difficulty:"Нормальная",minutes:15,rating:4.8,reviews:126,completed:1250,modes:["Командный"],code:"01",author:"Команда infa.games",icon:"∑"},
-{id:2,title:"Код без ошибок",subject:"Информатика",grades:[7,8,9,10,11],desc:"Проверь логику и найди верное решение.",difficulty:"Сложная",minutes:25,rating:4.9,reviews:84,completed:980,modes:["Коллективный"],code:"02",author:"Команда infa.games",icon:"⌘"},
-{id:3,title:"Словесная битва",subject:"Русский язык",grades:[5,6,7,8,9],desc:"Разбирай языковые загадки и работай с командой.",difficulty:"Лёгкая",minutes:12,rating:4.7,reviews:92,completed:870,modes:["Командный","Коллективный"],code:"03",author:"Команда infa.games",icon:"А"},
-{id:4,title:"English Quest",subject:"Английский язык",grades:[5,6,7,8,9,10,11],desc:"Закрепляй лексику и грамматику в игровых заданиях.",difficulty:"Нормальная",minutes:20,rating:4.8,reviews:73,completed:760,modes:["Коллективный"],code:"04",author:"Команда infa.games",icon:"文"},
-{id:5,title:"Марио: спасение принцессы",subject:"Информатика",grades:[8],desc:"В игре надо спасти принцессу от дракона. Отвечай на вопросы: за неправильный ответ теряешь 15 HP. Ответь на все 20 вопросов, чтобы спасти её. Бонусные вопросы добавляют 25 HP.",type:"Сюжетная викторина · спасение принцессы",difficulty:"Нормальная",minutes:20,rating:0,reviews:0,completed:0,modes:["Коллективный"],code:"05",author:"Команда infa.games",icon:"🍄"}
+{id:1,title:"Математический вызов",subject:"Математика",grades:[6,7,8,9],desc:"Решай задачи и набирай очки вместе с командой.",difficulty:"Нормальная",minutes:15,rating:4.8,reviews:126,completed:1250,modes:["Командный"],code:"01",author:"Команда Qubaro",icon:"∑"},
+{id:2,title:"Код без ошибок",subject:"Информатика",grades:[7,8,9,10,11],desc:"Проверь логику и найди верное решение.",difficulty:"Сложная",minutes:25,rating:4.9,reviews:84,completed:980,modes:["Коллективный"],code:"02",author:"Команда Qubaro",icon:"⌘"},
+{id:3,title:"Словесная битва",subject:"Русский язык",grades:[5,6,7,8,9],desc:"Разбирай языковые загадки и работай с командой.",difficulty:"Лёгкая",minutes:12,rating:4.7,reviews:92,completed:870,modes:["Командный","Коллективный"],code:"03",author:"Команда Qubaro",icon:"А"},
+{id:4,title:"English Quest",subject:"Английский язык",grades:[5,6,7,8,9,10,11],desc:"Закрепляй лексику и грамматику в игровых заданиях.",difficulty:"Нормальная",minutes:20,rating:4.8,reviews:73,completed:760,modes:["Коллективный"],code:"04",author:"Команда Qubaro",icon:"文"},
+{id:5,title:"Марио: спасение принцессы",subject:"Информатика",grades:[8],desc:"В игре надо спасти принцессу от дракона. Отвечай на вопросы: за неправильный ответ теряешь 15 HP. Ответь на все 20 вопросов, чтобы спасти её. Бонусные вопросы добавляют 25 HP.",type:"Сюжетная викторина · спасение принцессы",difficulty:"Нормальная",minutes:20,rating:0,reviews:0,completed:0,modes:["Коллективный"],code:"05",author:"Команда Qubaro",icon:"🍄"}
 ];
 const subjects=["Математика","Информатика","Русский язык","Английский язык"];
 const ranges={"Математика":[6,11],"Информатика":[7,11],"Русский язык":[1,11],"Английский язык":[2,11]};
@@ -205,7 +205,7 @@ $("themeBtn").onclick=()=>{let t=document.body.dataset.theme==="dark"?"light":"d
 $("expandedBtn").onclick=()=>{view="expanded";renderCatalog()};$("compactBtn").onclick=()=>{view="compact";renderCatalog()};
 ["timeFilter","difficultyFilter","sortFilter"].forEach(id=>$(id).addEventListener("change",renderCatalog));$("favToggle").onclick=()=>{favoritesOnly=!favoritesOnly;$("favToggle").classList.toggle("active",favoritesOnly);$("favToggle").setAttribute("aria-pressed",String(favoritesOnly));$("favToggle").textContent=favoritesOnly?"♥ Избранное":"♡ Избранное";renderCatalog()};
 $("resetFilters").onclick=()=>{favoritesOnly=false;$("favToggle").classList.remove("active");$("favToggle").setAttribute("aria-pressed","false");$("favToggle").textContent="♡ Избранное";$("timeFilter").value="";$("difficultyFilter").value="";$("sortFilter").value="popular";catalogSubjects=[];catalogGrades=[];renderCatalog()};
-$("backCatalog").onclick=()=>{history.pushState({page:"catalog"},"",basePath+"/games");show("catalogPage")};$("toggleCharacteristics").onclick=()=>{let expanded=$("detailCharacteristics").classList.toggle("expanded");$("toggleCharacteristics").textContent=expanded?"↑ Свернуть":"↓ Развернуть";$("toggleCharacteristics").setAttribute("aria-expanded",String(expanded))};$("startGame").onclick=()=>{if(currentGame&&currentGame.id===5){const url=gamePath(currentGame,selectedRouteGrade)+"?play=05";const win=window.open(url,"_blank");if(!win)alert("Разреши всплывающие окна для infa.games, чтобы открыть игру в новой вкладке.");}else alert("Игровой модуль этой игры будет подключён на следующем этапе.")};$("beginQuest").onclick=startQuest;
+$("backCatalog").onclick=()=>{history.pushState({page:"catalog"},"",basePath+"/games");show("catalogPage")};$("toggleCharacteristics").onclick=()=>{let expanded=$("detailCharacteristics").classList.toggle("expanded");$("toggleCharacteristics").textContent=expanded?"↑ Свернуть":"↓ Развернуть";$("toggleCharacteristics").setAttribute("aria-expanded",String(expanded))};$("startGame").onclick=()=>{if(currentGame&&currentGame.id===5){const url=gamePath(currentGame,selectedRouteGrade)+"?play=05";const win=window.open(url,"_blank");if(!win)alert("Разреши всплывающие окна для Qubaro, чтобы открыть игру в новой вкладке.");}else alert("Игровой модуль этой игры будет подключён на следующем этапе.")};$("beginQuest").onclick=startQuest;
 $("exitGame").onclick=()=>{stopQuestionClock();gameFinished=true;window.close()};
 
 let activeQuestions=[],activeQuestionIndex=0,playerHp=100,correctAnswers=0,questionSeconds=60,questionClock=null,answerLocked=false,gameFinished=false;
