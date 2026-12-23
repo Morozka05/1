@@ -290,6 +290,6 @@ function finishQuest(victory){
 }
 
 document.addEventListener("click",e=>{["homeSubjects","homeGrades"].forEach(id=>{let d=$(id);if(d.open&&!d.contains(e.target))d.open=false})});
-function routeFromPath(){let p=location.pathname.replace(basePath,"").split("/").filter(Boolean);if(p[0]==="games"&&p.length>=4){let subject=subjectNames[p[1]],grade=+(p[2]||"").replace("klass",""),code=p[3];let g=games.find(x=>x.code===code&&x.subject===subject);if(g){openGame(g.id,grade,false);if(new URLSearchParams(location.search).get("play")==="05"&&g.id===5){document.body.classList.add("quiz-window");show("playPage");}return}}if(p[0]==="games"){show("catalogPage");renderCatalog();return}show("homePage")}
+function routeFromPath(){const path=decodeURIComponent(location.pathname);const match=path.match(/\\/games\\/([^/]+)\\/(\\d+)klass\\/(\\d+)\\/?$/);if(match){const subject=subjectNames[match[1]],grade=Number(match[2]),code=String(match[3]).padStart(2,"0");const g=games.find(x=>x.code===code&&x.subject===subject);if(g){openGame(g.id,grade,false);if(new URLSearchParams(location.search).get("play")==="05"&&g.id===5){document.body.classList.add("quiz-window");show("playPage");}return}}const p=path.replace(/^\\/1(?=\\/)/,"").split("/").filter(Boolean);if(p[0]==="games"){show("catalogPage");renderCatalog();return}show("homePage")}
 window.addEventListener("popstate",routeFromPath);routeFromPath();
 </script></body></html>
