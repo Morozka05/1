@@ -156,7 +156,23 @@ h1{font-size:clamp(34px,5vw,54px);line-height:1.08;letter-spacing:-1.8px;margin:
 </div>
 </section>
 <div class="quest-answer-overlay" id="answerOverlay" aria-live="assertive"></div>
-</main><footer><div class="wrap">Qubaro · Образовательные игры для занятий</div></footer>
+</main>
+<section id="infoPage" class="page" style="display:none">
+ <div class="wrap" style="max-width:820px;padding:64px 20px 80px">
+  <a href="/" id="infoBack" class="text-link">← На главную</a>
+  <h1 style="font-size:clamp(2rem,5vw,3.2rem);margin:28px 0 12px">What does Qubaro mean?</h1>
+  <p style="color:var(--muted);font-size:1.05rem;margin-bottom:32px">Six ideas behind our educational gaming platform.</p>
+  <div style="display:grid;gap:14px">
+   <div class="panel" style="padding:20px;border-radius:16px"><strong style="font-size:1.25rem">Q — Quiz</strong><p style="margin:6px 0 0;color:var(--muted)">Викторины.</p></div>
+   <div class="panel" style="padding:20px;border-radius:16px"><strong style="font-size:1.25rem">U — Unity</strong><p style="margin:6px 0 0;color:var(--muted)">Совместная игра.</p></div>
+   <div class="panel" style="padding:20px;border-radius:16px"><strong style="font-size:1.25rem">B — Brain</strong><p style="margin:6px 0 0;color:var(--muted)">Мышление.</p></div>
+   <div class="panel" style="padding:20px;border-radius:16px"><strong style="font-size:1.25rem">A — Adventure</strong><p style="margin:6px 0 0;color:var(--muted)">Приключения.</p></div>
+   <div class="panel" style="padding:20px;border-radius:16px"><strong style="font-size:1.25rem">R — Results</strong><p style="margin:6px 0 0;color:var(--muted)">Результаты.</p></div>
+   <div class="panel" style="padding:20px;border-radius:16px"><strong style="font-size:1.25rem">O — Opportunity</strong><p style="margin:6px 0 0;color:var(--muted)">Возможности.</p></div>
+  </div>
+ </div>
+</section>
+<footer><div class="wrap">Qubaro · Learn. Play. Discover.</div></footer>
 <script>
 
 const questionBank=[];
@@ -290,6 +306,6 @@ function finishQuest(victory){
 }
 
 document.addEventListener("click",e=>{["homeSubjects","homeGrades"].forEach(id=>{let d=$(id);if(d.open&&!d.contains(e.target))d.open=false})});
-function routeFromPath(){const path=decodeURIComponent(location.pathname);const match=path.match(/\/games\/([^/]+)\/(\d+)klass\/(\d+)\/?$/);if(match){const subject=subjectNames[match[1]],grade=Number(match[2]),code=String(match[3]).padStart(2,"0");const g=games.find(x=>x.code===code&&x.subject===subject);if(g){openGame(g.id,grade,false);if(new URLSearchParams(location.search).get("play")==="05"&&g.id===5){document.body.classList.add("quiz-window");show("playPage");}return}}const p=path.replace(/^\/1(?=\/)/,"").split("/").filter(Boolean);if(p[0]==="games"){show("catalogPage");renderCatalog();return}show("homePage")}
+function routeFromPath(){const infoPath=decodeURIComponent(location.pathname).replace(/\\/+$/,"");if(infoPath==="/1/info"||infoPath==="/info"){show("infoPage");return}const path=decodeURIComponent(location.pathname);const match=path.match(/\/games\/([^/]+)\/(\d+)klass\/(\d+)\/?$/);if(match){const subject=subjectNames[match[1]],grade=Number(match[2]),code=String(match[3]).padStart(2,"0");const g=games.find(x=>x.code===code&&x.subject===subject);if(g){openGame(g.id,grade,false);if(new URLSearchParams(location.search).get("play")==="05"&&g.id===5){document.body.classList.add("quiz-window");show("playPage");}return}}const p=path.replace(/^\/1(?=\/)/,"").split("/").filter(Boolean);if(p[0]==="games"){show("catalogPage");renderCatalog();return}show("homePage")}
 window.addEventListener("popstate",routeFromPath);routeFromPath();
 </script></body></html>
