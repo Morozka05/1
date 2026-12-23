@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Марио против Дракона — Информатика 8 класс</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#0b1026;color:#fff;overflow:hidden}
+#game{position:fixed;inset:0;background:#0b1026;overflow:hidden}
+#stage{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:960px;height:640px;
+}
+canvas{display:block;width:100%;height:100%}
+
+#hud{position:absolute;top:8px;left:8px;right:8px;display:flex;
+  justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:5;font-weight:700}
+.bar-wrap{background:rgba(0,0,0,.55);padding:6px 11px;border-radius:9px;min-width:210px}
+.bar-label{font-size:13px;margin-bottom:4px;letter-spacing:.4px}
+.bar{height:16px;background:#2a2f4a;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,.25)}
+.bar>div{height:100%;transition:width .35s ease}
+#marioBar>div{background:linear-gradient(90deg,#2ecc71,#27ae60)}
+#dragonBar>div{background:linear-gradient(90deg,#e74c3c,#c0392b)}
+#timerWrap{text-align:center;min-width:120px}
+#timerText{font-size:24px}
+#timerBar{height:7px;background:#2a2f4a;border-radius:4px;overflow:hidden;margin-top:3px}
+#timerBar>div{height:100%;background:#f1c40f;transition:width .2s linear}
+
+/* Кнопка полноэкранного режима — по центру, чуть правее таймера */
+#fsBtn{
+  position:absolute;
+  top:10px;
+  left:calc(50% + 86px);
+  transform:translateX(-50%);
+  z-index:25;
+  background:rgba(20,26,55,.45);
+  color:rgba(255,255,255,.55);
+  border:1px solid rgba(255,255,255,.18);
+  border-radius:8px;
+  padding:5px 9px;
+  font-size:12px;
+  font-weight:600;
+  cursor:pointer;
+  backdrop-filter:blur(3px);
+  transition:all .2s ease;
+  font-family:inherit;
+  opacity:.55;
+  white-space:nowrap;
+}
+#fsBtn:hover{opacity:1;background:rgba(40,50,95,.75);color:#fff;border-color:rgba(255,255,255,.4)}
+#fsBtn:active{transform:translateX(-50%) scale(.96)}
+
+#panel{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:97%;z-index:6}
+#questionBox{
+  background:rgba(10,14,35,.94);border:3px solid #3d4a7a;border-radius:14px;
+  padding:10px 18px;margin-bottom:8px;font-size:18px;line-height:1.3;
+  text-align:center;min-height:52px;display:flex;align-items:center;justify-content:center;
+  font-weight:600;
+}
+#questionBox.bonus{border-color:#f1c40f;box-shadow:0 0 20px rgba(241,196,15,.5)}
+#questionBox.bonus #qText{color:#f7dc6f}
+#bonusTag{display:inline-block;background:#f1c40f;color:#000;font-size:12px;font-weight:800;
+  padding:3px 9px;border-radius:11px;margin-right:8px;vertical-align:middle}
+
+#answers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.answer{
+  background:#222a4d;border:3px solid #3d4a7a;color:#fff;
+  padding:11px 14px;border-radius:12px;cursor:pointer;
+  font-size:16px;font-weight:600;text-align:left;line-height:1.2;
+  transition:all .16s ease;display:flex;gap:10px;align-items:center;
+  min-height:50px;
+}
+.answer:hover:not(.disabled){background:#2e3a6b;transform:translateY(-2px);border-color:#5a6bb0}
+.answer .letter{
+  background:#3d4a7a;width:28px;height:28px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:800;flex-shrink:0;
+}
+.answer.correct{background:#1e8449;border-color:#2ecc71;animation:pulseGreen .4s ease}
+.answer.wrong{background:#922b21;border-color:#e74c3c;animation:shake .35s ease}
+.answer.disabled{cursor:default;opacity:.9}
+@keyframes pulseGreen{0%{transform:scale(1)}50%{transform:scale(1.05)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+#feedback{position:absolute;top:30%;left:50%;transform:translate(-50%,-50%) scale(.6);
+  font-size:54px;font-weight:900;z-index:20;opacity:0;pointer-events:none;
+  text-shadow:0 0 24px currentColor,0 4px 0 rgba(0,0,0,.6);letter-spacing:2px;white-space:nowrap}
+#feedback.show{animation:pop .9s ease forwards}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}
+  18%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}
+  70%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+
+.overlay{position:absolute;inset:0;z-index:30;background:rgba(4,7,20,.9);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:20px}
+.overlay h1{font-size:42px;margin-bottom:12px}
+.overlay p{font-size:16px;line-height:1.5;max-width:600px;margin-bottom:18px;opacity:.93}
+.overlay button{
+  background:linear-gradient(180deg,#f1c40f,#d4ac0d);color:#1a1a1a;border:none;
+  padding:16px 40px;border-radius:13px;font-size:21px;font-weight:800;
+  cursor:pointer;box-shadow:0 6px 0 #8e7408;transition:transform .1s;
+}
+.overlay button:active{transform:translateY(4px);box-shadow:0 2px 0 #8e7408}
+.hidden{display:none !important}
+#resultTitle.win{color:#2ecc71}
+#resultTitle.lose{color:#e74c3c}
+
+@media (max-height: 700px){
+  #questionBox{font-size:15px;padding:8px 14px;min-height:44px;margin-bottom:6px}
+  #answers{gap:6px}
+  .answer{font-size:14px;padding:8px 11px;min-height:42px}
+  .answer .letter{width:24px;height:24px;font-size:12px}
+  #fsBtn{font-size:11px;padding:4px 7px;left:calc(50% + 78px)}
+}
+@media (max-height: 560px){
+  #questionBox{font-size:13px;padding:6px 12px;min-height:38px}
+  #answers{gap:4px}
+  .answer{font-size:12.5px;padding:6px 9px;min-height:36px;border-width:2px}
+  .answer .letter{width:20px;height:20px;font-size:11px}
+  #panel{bottom:4px}
+  #fsBtn{font-size:10px;padding:3px 6px;left:calc(50% + 70px)}
+}
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="stage">
+    <canvas id="cv" width="960" height="640"></canvas>
+    <button id="fsBtn" type="button" title="Во весь экран">⛶ Во весь экран</button>
+    <div id="hud">
+      <div class="bar-wrap">
+        <div class="bar-label">🟢 МАРИО <span id="marioHpText">100</span>/100</div>
+        <div class="bar" id="marioBar"><div style="width:100%"></div></div>
+      </div>
+      <div class="bar-wrap" id="timerWrap">
+        <div id="timerText">60</div>
+        <div id="timerBar"><div style="width:100%"></div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label">🔴 ДРАКОН <span id="dragonHpText">300</span>/300</div>
+        <div class="bar" id="dragonBar"><div style="width:100%"></div></div>
+      </div>
+    </div>
+    <div id="feedback"></div>
+    <div id="panel" class="hidden">
+      <div id="questionBox"><span id="qText"></span></div>
+      <div id="answers"></div>
+    </div>
+    <div id="startScreen" class="overlay">
+      <h1>🍄 Марио против Дракона</h1>
+      <p>Вопросы по информатике за <b>8 класс</b>.<br>
+      <b style="color:#2ecc71">Верный ответ</b> — дракон теряет 15 ХП.<br>
+      <b style="color:#e74c3c">Неверный ответ</b> — Марио теряет 15 ХП.<br>
+      <b style="color:#f1c40f">Бонусные вопросы (жёлтые)</b> — верный ответ лечит Марио на +25 ХП, но не ранит дракона.</p>
+      <p>У тебя 60 секунд на вопрос. Победи дракона (300 ХП) и спаси принцессу!</p>
+      <button id="startBtn" type="button">НАЧАТЬ ИГРУ</button>
+    </div>
+    <div id="resultScreen" class="overlay hidden">
+      <h1 id="resultTitle"></h1>
+      <p id="resultText"></p>
+      <button id="restartBtn" type="button">ИГРАТЬ СНОВА</button>
+    </div>
+  </div>
+</div>
+<script>
+/* ================= МАСШТАБИРОВАНИЕ ПОД F11 / РЕСАЙЗ ================= */
+const LOGICAL_W = 960, LOGICAL_H = 640;
+const stageEl = document.getElementById('stage');
+function fitStage(){
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const scale = Math.min(vw / LOGICAL_W, vh / LOGICAL_H);
+  stageEl.style.width  = (LOGICAL_W * scale) + 'px';
+  stageEl.style.height = (LOGICAL_H * scale) + 'px';
+}
+window.addEventListener('resize', fitStage);
+window.addEventListener('orientationchange', fitStage);
+document.addEventListener('fullscreenchange', () => setTimeout(fitStage, 50));
+document.addEventListener('webkitfullscreenchange', () => setTimeout(fitStage, 50));
+fitStage();
+
+/* ================= КНОПКА ПОЛНОЭКРАННОГО РЕЖИМА ================= */
+const fsBtn = document.getElementById('fsBtn');
+const gameEl = document.getElementById('game');
+function isFs(){
+  return document.fullscreenElement || document.webkitFullscreenElement;
+}
+function updateFsLabel(){
+  if(isFs()){
+    fsBtn.textContent = '⛶ Выйти из полного экрана';
+  } else {
+    fsBtn.textContent = '⛶ Во весь экран';
+  }
+}
+function toggleFs(){
+  if(isFs()){
+    if(document.exitFullscreen) document.exitFullscreen();
+    else if(document.webkitExitFullscreen) document.webkitExitFullscreen();
+  } else {
+    const el = gameEl;
+    if(el.requestFullscreen) el.requestFullscreen();
+    else if(el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    else if(el.msRequestFullscreen) el.msRequestFullscreen();
+  }
+}
+fsBtn.addEventListener('click', toggleFs);
+document.addEventListener('fullscreenchange', updateFsLabel);
+document.addEventListener('webkitfullscreenchange', updateFsLabel);
+updateFsLabel();
+
+/* ================= ВОПРОСЫ ================= */
+const QUESTIONS=[
+/* ====== ОБЫЧНЫЕ (8 класс) ====== */
+{q:"Что такое оперативная память?",bonus:false,a:["Быстрая энергозависимая память для текущих задач","Долговременное хранилище файлов","Устройство вывода изображения","Программа для работы с текстом","Сетевой протокол передачи данных","Внешний носитель на диске","Микросхема для обработки звука","Кабель для подключения к сети"],c:0},
+{q:"Какое расширение обычно имеют изображения в формате JPEG?",bonus:false,a:[".jpg",".doc",".exe",".mp3",".txt",".avi",".zip",".html"],c:0},
+{q:"Что такое алгоритм?",bonus:false,a:["Последовательность команд для решения задачи","Тип файла","Язык программирования","Устройство ввода","Название сети","Ошибка в программе","Вид памяти","Элемент окна"],c:0},
+{q:"Какое устройство используется для перемещения курсора на экране?",bonus:false,a:["Мышь","Клавиатура","Принтер","Сканер","Микрофон","Колонки","Монитор","Флешка"],c:0},
+{q:"Что означает сокращение WWW?",bonus:false,a:["World Wide Web — Всемирная паутина","Wide World Windows","Web Wide Work","World Web Window","Wireless Wide Web","World Wide Work","Wide Web World","Web World Wide"],c:0},
+{q:"Как называется язык разметки веб-страниц?",bonus:false,a:["HTML","Python","Excel","Word","JPEG","MP3","BIOS","CMD"],c:0},
+{q:"Что такое компьютерная сеть?",bonus:false,a:["Группа соединённых компьютеров для обмена данными","Один мощный компьютер","Программа-архиватор","Тип монитора","Вид памяти","Формат файла","Устройство печати","Язык программирования"],c:0},
+{q:"Как называется устройство для долговременного хранения данных?",bonus:false,a:["Жёсткий диск (HDD/SSD)","Оперативная память","Процессор","Монитор","Клавиатура","Мышь","Видеокарта","Кулер"],c:0},
+{q:"Что такое двоичная система счисления?",bonus:false,a:["Система, использующая только цифры 0 и 1","Система из цифр 0–9","Система из цифр 1–10","Система из букв","Система из римских цифр","Система из 16 цифр","Система из 8 цифр","Система без цифр"],c:0},
+{q:"Сколько байт занимает одна буква в кодировке ASCII?",bonus:false,a:["1 байт","2 байта","4 байта","8 байт","16 байт","1 бит","10 бит","32 байта"],c:0},
+{q:"Что произойдёт, если в цикле «пока» условие всегда истинно?",bonus:false,a:["Получится бесконечный цикл","Цикл не выполнится ни разу","Программа ускорится","Условие изменится само","Цикл выполнится один раз","Ошибка компиляции","Программа зависнет на 5 секунд","Ничего не произойдёт"],c:0},
+{q:"Какой оператор в Python выводит текст на экран?",bonus:false,a:["print()","input()","len()","int()","while","if","for","def"],c:0},
+{q:"Что означает «1 Кбит»?",bonus:false,a:["1024 бита","1000 байт","1024 байта","8 бит","1024 Мбит","10 бит","512 бит","2048 бит"],c:0},
+{q:"Что такое IP-адрес?",bonus:false,a:["Уникальный номер устройства в сети","Имя пользователя","Пароль от почты","Название браузера","Тип файла","Модель процессора","Версия программы","Формат изображения"],c:0},
+{q:"Какая фигура в блок-схеме обозначает условие?",bonus:false,a:["Ромб","Прямоугольник","Овал","Параллелограмм","Круг","Треугольник","Шестиугольник","Линия"],c:0},
+{q:"Что такое «переменная» в программировании?",bonus:false,a:["Именованная область памяти для хранения значения","Команда вывода","Тип файла","Устройство ввода","Ошибка в коде","Название сети","Вид шрифта","Элемент окна"],c:0},
+{q:"Сколько цветов можно закодировать 1 битом?",bonus:false,a:["2","4","8","16","256","1","10","100"],c:0},
+{q:"Что делает команда «архивировать файл»?",bonus:false,a:["Уменьшает размер за счёт сжатия данных","Удаляет файл навсегда","Переименовывает файл","Меняет формат на изображение","Открывает файл в браузере","Печатает файл","Шифрует паролем без сжатия","Копирует файл на флешку"],c:0},
+{q:"Что такое «сервер»?",bonus:false,a:["Компьютер, предоставляющий услуги другим в сети","Монитор с большим экраном","Тип клавиатуры","Программа для печати","Вид памяти","Формат видео","Устройство ввода звука","Сетевой кабель"],c:0},
+{q:"Какой результат выражения 2^3 в информатике?",bonus:false,a:["8","6","9","4","16","2","3","12"],c:0},
+{q:"Что означает «алгоритм с ветвлением»?",bonus:false,a:["Выбор действий в зависимости от условия","Повторение команд много раз","Команды строго по порядку","Ошибка в записи","Одна команда","Бесконечный цикл","Только вывод текста","Только ввод данных"],c:0},
+
+/* ====== ЗАДАЧИ НА I = k · i ====== */
+{q:"Формула I = k · i. Что в ней обозначает k?",bonus:false,a:["Количество символов в сообщении","Информационный вес одного символа","Объём сообщения в битах","Скорость передачи данных","Время передачи","Мощность алфавита","Размер файла в байтах","Количество бит в байте"],c:0},
+{q:"Формула I = k · i. Что в ней обозначает i?",bonus:false,a:["Информационный вес одного символа","Количество символов","Объём сообщения","Мощность алфавита","Время передачи","Скорость передачи","Размер файла","Количество байт"],c:0},
+{q:"Сообщение содержит 100 символов, каждый символ кодируется 8 битами. Каков объём сообщения (I = k · i)?",bonus:false,a:["800 бит","100 бит","8 бит","108 бит","200 бит","640 бит","800 байт","80 бит"],c:0},
+{q:"Сообщение из 50 символов занимает 400 бит. Сколько бит весит один символ (i = I / k)?",bonus:false,a:["8 бит","4 бита","50 бит","400 бит","10 бит","16 бит","2 бита","20 бит"],c:0},
+{q:"В тексте 200 символов, вес одного символа 16 бит. Каков объём текста (I = k · i)?",bonus:false,a:["3200 бит","200 бит","16 бит","1600 бит","400 бит","320 бит","3200 байт","32 бита"],c:0},
+{q:"Алфавит содержит 32 символа. Сколько бит нужно для кодирования одного символа (2^i = N)?",bonus:false,a:["5 бит","4 бита","6 бит","3 бита","8 бит","2 бита","10 бит","32 бита"],c:0},
+{q:"Алфавит содержит 64 символа. Какова информационная ёмкость одного символа?",bonus:false,a:["6 бит","5 бит","4 бита","7 бит","8 бит","3 бита","64 бита","12 бит"],c:0},
+{q:"Сообщение из 80 символов записано алфавитом мощностью 16. Каков объём сообщения?",bonus:false,a:["320 бит","80 бит","16 бит","160 бит","640 бит","40 бит","320 байт","1280 бит"],c:0},
+{q:"Сколько символов в сообщении, если его объём 640 бит, а вес одного символа 8 бит (k = I / i)?",bonus:false,a:["80","8","640","5120","64","100","20","40"],c:0},
+{q:"Файл содержит 1024 символа, каждый символ — 1 байт. Каков объём файла в байтах?",bonus:false,a:["1024 байта","1 байт","8192 байт","1024 бита","512 байт","2048 байт","100 байт","1024 Кбайт"],c:0},
+{q:"Текст из 500 символов занимает 1000 байт. Сколько байт весит один символ?",bonus:false,a:["2 байта","1 байт","500 байт","1000 байт","4 байта","8 байт","0,5 байта","10 байт"],c:0},
+{q:"Алфавит мощностью 128 символов. Чему равен вес одного символа?",bonus:false,a:["7 бит","6 бит","8 бит","5 бит","4 бита","128 бит","10 бит","3 бита"],c:0},
+{q:"Сообщение из 32 символов, вес символа 7 бит. Каков объём сообщения?",bonus:false,a:["224 бита","32 бита","7 бит","160 бит","256 бит","128 бит","224 байта","28 бит"],c:0},
+{q:"Формула I = k · i. Как выразить k?",bonus:false,a:["k = I / i","k = I · i","k = i / I","k = I + i","k = I − i","k = i − I","k = 2^I","k = i^2"],c:0},
+{q:"Мощность алфавита N = 256. Сколько бит на один символ (N = 2^i)?",bonus:false,a:["8 бит","7 бит","6 бит","9 бит","10 бит","4 бита","16 бит","256 бит"],c:0},
+
+/* ====== ВОПРОСЫ ПРО ЦВЕТА (RGB) ====== */
+{q:"Какой цвет получится из RGB (255; 255; 255)?",bonus:false,a:["Белый","Чёрный","Красный","Зелёный","Синий","Жёлтый","Серый","Розовый"],c:0},
+{q:"Какой цвет получится из RGB (0; 0; 0)?",bonus:false,a:["Чёрный","Белый","Красный","Синий","Зелёный","Серый","Жёлтый","Коричневый"],c:0},
+{q:"Что означает запись RGB (255; 0; 0)?",bonus:false,a:["Чистый красный","Чистый зелёный","Чистый синий","Белый","Чёрный","Жёлтый","Голубой","Фиолетовый"],c:0},
+{q:"Какой цвет даст смешение красного и зелёного в модели RGB (255; 255; 0)?",bonus:false,a:["Жёлтый","Голубой","Пурпурный","Белый","Оранжевый","Коричневый","Серый","Розовый"],c:0},
+{q:"Какой цвет получится из RGB (0; 255; 255)?",bonus:false,a:["Голубой (циан)","Жёлтый","Пурпурный","Белый","Красный","Зелёный","Оранжевый","Серый"],c:0},
+{q:"Какой цвет получится из RGB (255; 0; 255)?",bonus:false,a:["Пурпурный (маджента)","Голубой","Жёлтый","Зелёный","Белый","Чёрный","Красный","Синий"],c:0},
+{q:"Сколько всего цветов можно закодировать в модели RGB при 8 битах на канал?",bonus:false,a:["16 777 216 (2^24)","256","65 536","1024","16","2^8","2^16","8"],c:0},
+{q:"Сколько значений может принимать один канал цвета в модели RGB (8 бит)?",bonus:false,a:["От 0 до 255","От 1 до 100","От 0 до 100","От 1 до 256","От 0 до 16","От 1 до 255","От 0 до 64","От 0 до 1000"],c:0},
+{q:"Какой цвет получится из RGB (128; 128; 128)?",bonus:false,a:["Серый","Белый","Чёрный","Красный","Голубой","Жёлтый","Пурпурный","Зелёный"],c:0},
+{q:"Что означает запись RGB (0; 0; 255)?",bonus:false,a:["Чистый синий","Чистый красный","Чистый зелёный","Белый","Чёрный","Голубой","Жёлтый","Фиолетовый"],c:0},
+{q:"Какой цвет даст смешение всех трёх каналов на максимуме в RGB?",bonus:false,a:["Белый","Чёрный","Серый","Красный","Зелёный","Синий","Жёлтый","Коричневый"],c:0},
+{q:"Из каких цветов состоит модель RGB?",bonus:false,a:["Красный, зелёный, синий","Красный, жёлтый, синий","Голубой, пурпурный, жёлтый","Чёрный, белый, серый","Красный, зелёный, жёлтый","Синий, жёлтый, белый","Оранжевый, фиолетовый, зелёный","Розовый, голубой, серый"],c:0},
+
+/* ====== БОНУСНЫЕ ====== */
+{q:"Как называют человека, который пишет программы?",bonus:true,a:["Программист","Дизайнер","Тестировщик","Системный блок","Архиватор","Пользователь","Оператор","Редактор"],c:0},
+{q:"Что такое «вирус» в информатике?",bonus:true,a:["Вредоносная программа","Полезная утилита","Тип файла","Элемент памяти","Сетевой шнур","Кнопка меню","Команда системы","Формат изображения"],c:0},
+{q:"Как называется сеть, объединяющая компьютеры по всему миру?",bonus:true,a:["Интернет","Локальная сеть","Проводная сеть","Корпоративная сеть","Сетевая карта","Протокол","Сервер","Домен"],c:0},
+{q:"Что означает «Ctrl+C» в большинстве программ?",bonus:true,a:["Копировать","Вставить","Вырезать","Отменить","Сохранить","Печать","Закрыть","Найти"],c:0},
+{q:"Что такое «пиксель»?",bonus:true,a:["Точка изображения на экране","Единица звука","Часть процессора","Тип файла","Сетевой кабель","Кнопка клавиатуры","Вид памяти","Элемент меню"],c:0},
+{q:"Какой формат файла обычно содержит изображение?",bonus:true,a:["JPG","DOC","MP3","EXE","TXT","AVI","ZIP","HTML"],c:0},
+{q:"Что означает «файловая система»?",bonus:true,a:["Порядок хранения файлов и папок","Тип монитора","Скорость процессора","Название браузера","Вид клавиатуры","Сетевой протокол","Формат звука","Ошибка Windows"],c:0},
+{q:"Для чего нужна «Корзина» на рабочем столе?",bonus:true,a:["Для временного хранения удалённых файлов","Для запуска программ","Для печати документов","Для подключения к сети","Для настройки звука","Для записи видео","Для шифрования данных","Для обновления системы"],c:0},
+{q:"Сколько бит в одном байте?",bonus:true,a:["8","4","16","10","2","32","64","24"],c:1},
+{q:"Что означает «1 Кбайт»?",bonus:true,a:["1024 байта","1000 байт","1024 бита","8 байт","100 байт","512 байт","2048 байт","64 байта"],c:0}
+];
+
+/* ================= СОСТОЯНИЕ ================= */
+const MAXD=300,MAXM=100,TPQ=60,GY=340;
+let st={mode:'start',mhp:MAXM,dhp:MAXD,cur:null,citems:null,answered:false,tleft:TPQ,tid:null,locked:false,t:0,qc:0,used:new Set(),dhf:0,mhf:0,winT:0,loseT:0,fire:false};
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+const panel=document.getElementById('panel'),qBox=document.getElementById('questionBox'),qText=document.getElementById('qText'),answersEl=document.getElementById('answers'),fbEl=document.getElementById('feedback'),startScreen=document.getElementById('startScreen'),resultScreen=document.getElementById('resultScreen'),resultTitle=document.getElementById('resultTitle'),resultText=document.getElementById('resultText'),mhpT=document.getElementById('marioHpText'),dhpT=document.getElementById('dragonHpText'),mBar=document.querySelector('#marioBar>div'),dBar=document.querySelector('#dragonBar>div'),tT=document.getElementById('timerText'),tBar=document.querySelector('#timerBar>div');
+let ac=null;
+function beep(f,d,type='square',v=0.05){try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(ac.destination);o.start();g.gain.exponentialRampToValueAtTime(0.0001,ac.currentTime+d);o.stop(ac.currentTime+d)}catch(e){}}
+const sc=()=>{beep(660,0.1);setTimeout(()=>beep(880,0.15),100)};
+const sw=()=>beep(200,0.25,'sawtooth',0.07);
+const sh=()=>beep(120,0.2,'sawtooth',0.08);
+const swin=()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,0.2),i*140));
+const slose=()=>[400,300,200,120].forEach((f,i)=>setTimeout(()=>beep(f,0.3,'sawtooth',0.07),i*180));
+function pickQ(){const bo=QUESTIONS.filter(q=>q.bonus),no=QUESTIONS.filter(q=>!q.bonus),u=st.used,wb=(st.qc%4===3)&&bo.some(q=>!u.has(q));let p=wb?bo.filter(q=>!u.has(q)):no.filter(q=>!u.has(q));if(p.length===0)p=no.filter(q=>!u.has(q));if(p.length===0){st.used=new Set();p=wb?bo:no}const q=p[Math.floor(Math.random()*p.length)];st.used.add(q);st.qc++;return q}
+function shuf(q){const it=q.a.map((t,i)=>({t,c:i===q.c}));for(let i=it.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[it[i],it[j]]=[it[j],it[i]]}return it}
+function showQ(){st.answered=false;st.locked=false;st.tleft=TPQ;st.cur=pickQ();const q=st.cur,it=shuf(q);st.citems=it;qBox.classList.toggle('bonus',q.bonus);qText.innerHTML=(q.bonus?'<span id="bonusTag">БОНУС</span>':'')+q.q;answersEl.innerHTML='';const L=['А','Б','В','Г','Д','Е','Ж','З'];it.forEach((x,i)=>{const b=document.createElement('button');b.className='answer';b.type='button';b.innerHTML=`<span class="letter">${L[i]}</span><span>${x.t}</span>`;b.addEventListener('click',()=>ans(i));answersEl.appendChild(b)});upT();clearInterval(st.tid);st.tid=setInterval(tick,1000);panel.classList.remove('hidden')}
+function tick(){if(st.answered||st.mode!=='quiz')return;st.tleft--;upT();if(st.tleft<=0)ans(-1)}
+function upT(){const t=Math.max(0,st.tleft);tT.textContent=t;tBar.style.width=(t/TPQ*100)+'%';tT.style.color=t<=10?'#e74c3c':'#fff'}
+function ans(i){if(st.answered||st.locked)return;st.answered=true;clearInterval(st.tid);const q=st.cur,it=st.citems,ci=it.findIndex(x=>x.c),bs=answersEl.querySelectorAll('.answer');bs.forEach(b=>b.classList.add('disabled'));const ok=i===ci;if(ok){bs[ci].classList.add('correct');fb('Верно!','#2ecc71');sc();if(q.bonus){st.mhp=Math.min(MAXM,st.mhp+25);upH();setTimeout(()=>fb('+25 ХП','#f1c40f'),350)}else{st.dhp=Math.max(0,st.dhp-15);upH();sh();st.dhf=25}}else{if(i>=0)bs[i].classList.add('wrong');bs[ci].classList.add('correct');fb('Не Правильно!','#e74c3c');sw();st.mhp=Math.max(0,st.mhp-15);upH();st.mhf=25;if(i<0)setTimeout(()=>fb('Время вышло!','#e74c3c'),50)}setTimeout(()=>{if(st.mhp<=0){end(false);return}if(st.dhp<=0){end(true);return}showQ()},1400)}
+let fbt=null;
+function fb(t,c,d=0){clearTimeout(fbt);fbt=setTimeout(()=>{fbEl.textContent=t;fbEl.style.color=c;fbEl.classList.remove('show');void fbEl.offsetWidth;fbEl.classList.add('show')},d)}
+function upH(){mhpT.textContent=st.mhp;dhpT.textContent=st.dhp;mBar.style.width=(st.mhp/MAXM*100)+'%';dBar.style.width=(st.dhp/MAXD*100)+'%'}
+function end(win){st.mode=win?'win':'lose';st.locked=true;clearInterval(st.tid);panel.classList.add('hidden');if(win){swin();st.winT=0.001;st.fire=false;setTimeout(()=>{resultTitle.textContent='🏆 ПОБЕДА!';resultTitle.className='win';resultText.textContent='Дракон повержен! Марио спас принцессу! Ты настоящий герой информатики.';resultScreen.classList.remove('hidden')},6400)}else{slose();st.loseT=0.001;st.fire=true;setTimeout(()=>{resultTitle.textContent='💀 Поражение...';resultTitle.className='lose';resultText.textContent='Дракон опалил Марио огнём. Попробуй ещё раз — у тебя обязательно получится!';resultScreen.classList.remove('hidden')},4000)}}
+function start(){st.mode='quiz';st.mhp=MAXM;st.dhp=MAXD;st.used=new Set();st.qc=0;st.dhf=0;st.mhf=0;st.winT=0;st.loseT=0;st.fire=false;upH();startScreen.classList.add('hidden');resultScreen.classList.add('hidden');showQ()}
+document.getElementById('startBtn').addEventListener('click',start);
+document.getElementById('restartBtn').addEventListener('click',start);
+
+/* ---------- ГРАФИКА ---------- */
+function bg(){
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#1b2a5e');g.addColorStop(.55,'#3a4fa0');g.addColorStop(1,'#7b6cb0');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(255,255,255,.7)';
+  for(let i=0;i<60;i++){const x=(i*137.5)%W,y=(i*73.3)%(H*.42),r=(i%3)*.6+.6;
+    ctx.globalAlpha=.4+.4*Math.sin(st.t*.002+i);
+    ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();}
+  ctx.globalAlpha=1;
+  ctx.fillStyle='#f5f0c8';ctx.beginPath();ctx.arc(820,70,30,0,7);ctx.fill();
+  ctx.fillStyle='rgba(0,0,0,.08)';ctx.beginPath();ctx.arc(831,61,26,0,7);ctx.fill();
+  ctx.fillStyle='#2d7a3e';ctx.fillRect(0,GY,W,H-GY);
+  ctx.fillStyle='#3f9e52';ctx.fillRect(0,GY,W,16);
+  ctx.fillStyle='#2d7a3e';
+  for(let x=0;x<W;x+=24){ctx.beginPath();ctx.moveTo(x,GY+16);ctx.lineTo(x+12,GY+7);ctx.lineTo(x+24,GY+16);ctx.fill();}
+  ctx.strokeStyle='rgba(0,0,0,.15)';ctx.lineWidth=2;
+  for(let y=GY+28;y<H;y+=28){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  for(let y=GY+28,r=0;y<H;y+=28,r++){for(let x=(r%2?28:0);x<W;x+=56){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+28);ctx.stroke();}}
+}
+function castle(){
+  const cx=840,b=GY;
+  ctx.fillStyle='#7a7a8c';ctx.fillRect(cx-66,b-140,132,140);
+  for(let i=0;i<5;i++)ctx.fillRect(cx-66+i*28,b-158,16,18);
+  ctx.fillStyle='#7a7a8c';
+  ctx.fillRect(cx-84,b-186,26,186);
+  ctx.fillRect(cx+58,b-186,26,186);
+  ctx.fillStyle='#8a8a9c';
+  ctx.fillRect(cx-84,b-204,11,18);ctx.fillRect(cx-70,b-204,11,18);
+  ctx.fillRect(cx+58,b-204,11,18);ctx.fillRect(cx+72,b-204,11,18);
+  ctx.fillStyle='#3a2a1a';
+  ctx.beginPath();ctx.moveTo(cx-26,b);ctx.lineTo(cx-26,b-56);
+  ctx.quadraticCurveTo(cx,b-88,cx+26,b-56);ctx.lineTo(cx+26,b);ctx.fill();
+  ctx.fillStyle='#ffd966';
+  ctx.fillRect(cx-11,b-112,9,14);ctx.fillRect(cx+2,b-112,9,14);
+  ctx.fillStyle='#3a2a1a';
+  ctx.fillRect(cx-8,b-196,16,16);
+  ctx.fillStyle='#ffd966';
+  ctx.fillRect(cx-6,b-194,12,12);
+}
+
+function mario(x,y,run,fall){
+  ctx.save();ctx.translate(x,y);
+  if(fall)ctx.rotate(Math.min(1.4,(st.loseT||0)*2));
+  ctx.fillStyle='rgba(0,0,0,.3)';
+  ctx.beginPath();ctx.ellipse(0,4,22,6,0,0,7);ctx.fill();
+  const s=run?Math.sin(st.t*.025)*5:0;
+
+  ctx.fillStyle='#5a2d0c';
+  ctx.beginPath();ctx.ellipse(-9+s,-6,10,7,0,0,7);ctx.fill();
+  ctx.beginPath();ctx.ellipse(9-s,-6,10,7,0,0,7);ctx.fill();
+
+  ctx.fillStyle='#2b4c9b';
+  ctx.fillRect(-14+s,-30,11,22);
+  ctx.fillRect(3-s,-30,11,22);
+
+  ctx.beginPath();
+  ctx.moveTo(-16,-66);ctx.lineTo(16,-66);
+  ctx.lineTo(18,-32);ctx.lineTo(-18,-32);ctx.closePath();ctx.fill();
+
+  ctx.fillStyle='#d63a2f';
+  ctx.beginPath();
+  ctx.moveTo(-16,-66);ctx.lineTo(16,-66);
+  ctx.lineTo(20,-54);ctx.lineTo(-20,-54);ctx.closePath();ctx.fill();
+
+  ctx.fillStyle='#2b4c9b';
+  ctx.fillRect(-10,-66,5,20);ctx.fillRect(5,-66,5,20);
+
+  ctx.fillStyle='#f1c40f';
+  ctx.beginPath();ctx.arc(-8,-46,2.5,0,7);ctx.fill();
+  ctx.beginPath();ctx.arc(8,-46,2.5,0,7);ctx.fill();
+
+  ctx.fillStyle='#d63a2f';
+  if(run){
+    ctx.fillRect(-24,-60-s*.4,8,22);
+    ctx.fillRect(16,-60+s*.4,8,22);
+    ctx.fillStyle='#ffd9b3';
+    ctx.beginPath();ctx.arc(-20,-36-s*.4,5,0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(20,-36+s*.4,5,0,7);ctx.fill();
+  } else {
+    ctx.fillRect(-24,-60,8,22);
+    ctx.fillRect(16,-60,8,22);
+    ctx.fillStyle='#ffd9b3';
+    ctx.beginPath();ctx.arc(-20,-36,5,0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(20,-36,5,0,7);ctx.fill();
+  }
+
+  ctx.fillStyle='#ffd9b3';
+  ctx.beginPath();ctx.arc(0,-84,17,0,7);ctx.fill();
+  ctx.beginPath();ctx.arc(-17,-84,5,0,7);ctx.fill();
+  ctx.beginPath();ctx.arc(17,-84,5,0,7);ctx.fill();
+
+  ctx.fillStyle='#fff';
+  ctx.beginPath();ctx.ellipse(-6,-88,4,5,0,0,7);ctx.fill();
+  ctx.beginPath();ctx.ellipse(6,-88,4,5,0,0,7);ctx.fill();
+  ctx.fillStyle='#1a1a1a';
+  ctx.beginPath();ctx.arc(-5,-88,2,0,7);ctx.fill();
+  ctx.beginPath();ctx.arc(7,-88,2,0,7);ctx.fill();
+
+  ctx.fillStyle='#f5b58a';
+  ctx.beginPath();ctx.arc(0,-80,4,0,7);ctx.fill();
+
+  ctx.fillStyle='#3a1f0b';
+  ctx.beginPath();ctx.ellipse(-7,-76,6,3.5,0.1,0,7);ctx.fill();
+  ctx.beginPath();ctx.ellipse(7,-76,6,3.5,-0.1,0,7);ctx.fill();
+
+  ctx.fillStyle='#d63a2f';
+  ctx.beginPath();ctx.arc(0,-100,17,Math.PI,0);ctx.fill();
+  ctx.fillRect(-17,-100,34,6);
+  ctx.beginPath();ctx.ellipse(0,-96,20,5,0,0,Math.PI);ctx.fill();
+  ctx.fillStyle='#fff';
+  ctx.beginPath();ctx.arc(0,-103,5,0,7);ctx.fill();
+  ctx.fillStyle='#d63a2f';
+  ctx.font='bold 8px Arial';ctx.textAlign='center';
+  ctx.fillText('M',0,-100.5);
+
+  ctx.restore();
+}
+
+function dragon(x,y,fall,rot){
+  ctx.save();ctx.translate(x,y);
+  if(fall)ctx.rotate(rot);
+
+  ctx.fillStyle='#1f6b43';
+  ctx.beginPath();
+  ctx.moveTo(35,-40);ctx.quadraticCurveTo(75,-32,72,-8);
+  ctx.quadraticCurveTo(52,-18,36,-24);ctx.fill();
+
+  ctx.fillStyle='#185a38';
+  ctx.beginPath();
+  ctx.moveTo(10,-55);ctx.quadraticCurveTo(70,-135,92,-55);
+  ctx.quadraticCurveTo(55,-70,40,-35);ctx.fill();
+  ctx.strokeStyle='#0e3a23';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(20,-55);ctx.lineTo(75,-70);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(20,-55);ctx.lineTo(60,-55);ctx.stroke();
+
+  ctx.fillStyle='#2e8b57';
+  ctx.beginPath();ctx.ellipse(0,-42,42,32,0,0,7);ctx.fill();
+  ctx.fillStyle='#5fbf7f';
+  ctx.beginPath();ctx.ellipse(0,-32,28,18,0,0,7);ctx.fill();
+
+  ctx.fillStyle='#1f6b43';
+  ctx.beginPath();
+  ctx.moveTo(-5,-68);ctx.quadraticCurveTo(-45,-135,-78,-68);
+  ctx.quadraticCurveTo(-45,-80,-22,-48);ctx.fill();
+  ctx.strokeStyle='#0e3a23';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(-15,-68);ctx.lineTo(-60,-80);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-15,-68);ctx.lineTo(-48,-62);ctx.stroke();
+
+  ctx.fillStyle='#1f6b43';
+  ctx.fillRect(-32,-12,14,14);ctx.fillRect(-12,-12,14,14);
+  ctx.fillRect(8,-12,14,14);ctx.fillRect(26,-12,12,14);
+  ctx.fillStyle='#e6d9a8';
+  ctx.fillRect(-32,-2,4,4);ctx.fillRect(-20,-2,4,4);
+  ctx.fillRect(-12,-2,4,4);ctx.fillRect(0,-2,4,4);
+  ctx.fillRect(8,-2,4,4);ctx.fillRect(20,-2,4,4);
+
+  ctx.fillStyle='#2e8b57';
+  ctx.beginPath();
+  ctx.moveTo(-30,-58);ctx.quadraticCurveTo(-72,-98,-58,-124);
+  ctx.lineTo(-28,-122);ctx.quadraticCurveTo(-30,-84,-10,-62);ctx.fill();
+  ctx.beginPath();ctx.ellipse(-46,-126,26,18,0,0,7);ctx.fill();
+  ctx.fillStyle='#3aa66b';
+  ctx.beginPath();ctx.moveTo(-64,-126);ctx.lineTo(-96,-114);ctx.lineTo(-64,-110);ctx.fill();
+  ctx.fillStyle='#0e3a23';
+  ctx.beginPath();ctx.arc(-88,-115,2,0,7);ctx.fill();
+
+  ctx.fillStyle='#ffd700';
+  ctx.beginPath();ctx.arc(-50,-132,5.5,0,7);ctx.fill();
+  ctx.fillStyle='#000';
+  ctx.beginPath();ctx.arc(-49,-132,2.2,0,7);ctx.fill();
+  ctx.fillStyle='#fff';
+  ctx.beginPath();ctx.arc(-50.5,-133,1,0,7);ctx.fill();
+
+  ctx.fillStyle='#fff';
+  ctx.beginPath();ctx.moveTo(-72,-116);ctx.lineTo(-68,-112);ctx.lineTo(-64,-116);ctx.fill();
+  ctx.beginPath();ctx.moveTo(-82,-116);ctx.lineTo(-78,-112);ctx.lineTo(-74,-116);ctx.fill();
+
+  ctx.fillStyle='#8b0000';
+  ctx.beginPath();ctx.moveTo(-40,-140);ctx.lineTo(-36,-160);ctx.lineTo(-30,-140);ctx.fill();
+  ctx.beginPath();ctx.moveTo(-56,-140);ctx.lineTo(-58,-158);ctx.lineTo(-50,-140);ctx.fill();
+  ctx.fillStyle='#b22222';
+  ctx.beginPath();ctx.moveTo(-36,-140);ctx.lineTo(-32,-152);ctx.lineTo(-40,-140);ctx.fill();
+  ctx.beginPath();ctx.moveTo(-30,-140);ctx.lineTo(-26,-150);ctx.lineTo(-34,-140);ctx.fill();
+
+  if(st.dhf>0){
+    ctx.fillStyle=`rgba(255,80,80,${st.dhf/25*.5})`;
+    ctx.beginPath();ctx.ellipse(0,-60,60,60,0,0,7);ctx.fill();
+  }
+  ctx.restore();
+}
+
+function princess(x,y){
+  ctx.save();ctx.translate(x,y);
+  ctx.fillStyle='#ff69b4';
+  ctx.beginPath();
+  ctx.moveTo(-16,0);ctx.lineTo(16,0);
+  ctx.quadraticCurveTo(14,-30,8,-42);
+  ctx.lineTo(-8,-42);
+  ctx.quadraticCurveTo(-14,-30,-16,0);ctx.fill();
+  ctx.fillStyle='#ffd700';
+  ctx.fillRect(-9,-42,18,4);
+  ctx.fillStyle='#ffd9b3';
+  ctx.fillRect(-16,-40,5,14);ctx.fillRect(11,-40,5,14);
+  ctx.beginPath();ctx.arc(0,-52,11,0,7);ctx.fill();
+  ctx.fillStyle='#c48a4a';
+  ctx.beginPath();ctx.arc(0,-54,12,Math.PI,0);ctx.fill();
+  ctx.beginPath();ctx.ellipse(-11,-50,4,10,0.2,0,7);ctx.fill();
+  ctx.beginPath();ctx.ellipse(11,-50,4,10,-0.2,0,7);ctx.fill();
+  ctx.fillStyle='#1a1a1a';
+  ctx.beginPath();ctx.arc(-4,-52,1.5,0,7);ctx.fill();
+  ctx.beginPath();ctx.arc(4,-52,1.5,0,7);ctx.fill();
+  ctx.strokeStyle='#c0392b';ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.arc(0,-47,3,0.2,Math.PI-0.2);ctx.stroke();
+  ctx.fillStyle='#ffd700';
+  ctx.beginPath();
+  ctx.moveTo(-10,-62);ctx.lineTo(-8,-74);ctx.lineTo(-3,-67);
+  ctx.lineTo(0,-78);ctx.lineTo(3,-67);ctx.lineTo(8,-74);ctx.lineTo(10,-62);
+  ctx.closePath();ctx.fill();
+  ctx.fillStyle='#e74c3c';
+  ctx.beginPath();ctx.arc(0,-68,2,0,7);ctx.fill();
+  ctx.fillStyle='#3498db';
+  ctx.beginPath();ctx.arc(-6,-67,1.5,0,7);ctx.fill();
+  ctx.beginPath();ctx.arc(6,-67,1.5,0,7);ctx.fill();
+  ctx.restore();
+}
+
+function fireBreath(x,y,toX){
+  ctx.save();
+  for(let i=0;i<10;i++){
+    const px=x+(toX-x)*(i/10);
+    const py=y+Math.sin(st.t*.02+i)*8;
+    const r=10+i*2;
+    const g=ctx.createRadialGradient(px,py,1,px,py,r);
+    g.addColorStop(0,'rgba(255,255,150,.95)');
+    g.addColorStop(.5,'rgba(255,140,0,.8)');
+    g.addColorStop(1,'rgba(255,0,0,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(px,py,r,0,7);ctx.fill();
+  }
+  ctx.restore();
+}
+
+function loop(ts){
+  st.t=ts||0;
+  if(st.dhf>0)st.dhf--;
+  if(st.mhf>0)st.mhf--;
+  bg();castle();
+
+  let dx=760,dy=GY,drot=0,dfall=false;
+  if(st.mode==='win'){
+    st.winT+=0.016;
+    dx=760+st.winT*160;
+    dy=GY+st.winT*st.winT*400;
+    drot=st.winT*3;dfall=true;
+  }
+  dragon(dx,dy,dfall,drot);
+
+  if(st.mode==='lose'){
+    st.loseT+=0.016;
+    const fx=760-(st.loseT*900);
+    if(fx>100)fireBreath(fx,GY-110,120);
+  }
+
+  const towerX = 840;
+  const towerTopY = GY - 196;
+  let prX = towerX, prY = towerTopY;
+  if(st.mode==='win'){
+    const t = st.winT;
+    if(t < 0.6){ prX = towerX; prY = towerTopY; }
+    else if(t < 1.6){
+      const p = (t - 0.6) / 1.0;
+      prX = towerX;
+      prY = towerTopY + (GY - towerTopY) * p;
+    } else {
+      prX = towerX; prY = GY;
+    }
+  }
+  princess(prX, prY);
+
+  let mx=140,my=GY,mrun=false,mfall=false;
+  if(st.mode==='quiz'){mrun=false;my=GY}
+  else if(st.mode==='win'){
+    const t=st.winT;
+    if(t < 1.6){ mx=140; my=GY; mrun=false; }
+    else if(t < 2.6){
+      const p = (t - 1.6) / 1.0;
+      mx = 140 + (towerX - 140) * p;
+      mrun = true; my = GY;
+    } else if(t < 3.0){
+      mx = towerX; mrun = false; my = GY;
+    } else if(t < 4.0){
+      mx = towerX;
+      my = GY - Math.sin((t - 3.0) * Math.PI) * 80;
+      mrun = false;
+    } else {
+      mx = towerX; my = GY; mrun = false;
+    }
+  }
+  else if(st.mode==='lose'){
+    const t=st.loseT;
+    if(t<0.8){mx=140;my=GY}
+    else{mx=140;my=GY+(t-0.8)*t*250;mfall=true}
+  }
+  mario(mx,my,mrun,mfall);
+
+  if(st.mhf>0){
+    ctx.fillStyle=`rgba(255,80,80,${st.mhf/25*.35})`;
+    ctx.fillRect(0,0,W,H);
+  }
+  if(st.mode==='win'&&st.winT>4.2){
+    ctx.fillStyle='#fff';ctx.font='bold 34px Arial';ctx.textAlign='center';
+    ctx.fillText('❤ Марио и Принцесса ❤',W/2,110);
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
